@@ -18,13 +18,39 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/products")
 @RequiredArgsConstructor
-public class
-ProductController {
+public class ProductController {
+
     private final ProductService productService;
 
     @PostMapping
-    public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
-        return new ResponseEntity<>(productService.create(request), HttpStatus.CREATED);
+    public ResponseEntity<ProductResponse> create(
+            @Valid @RequestBody ProductRequest request
+    ) {
+
+        return new ResponseEntity<>(
+                productService.create(request),
+                HttpStatus.CREATED
+        );
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ProductResponse>> findAll() {
+        return ResponseEntity.ok(
+                productService.findAll()
+        );
+    }
+
+    @GetMapping("/page")
+    public ResponseEntity<Page<ProductResponse>> findAllPage(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        return ResponseEntity.ok(
+                productService.findAll(pageable)
+        );
     }
 
     @GetMapping("/search")
@@ -34,23 +60,25 @@ ProductController {
             @RequestParam(defaultValue = "10") int size
     ) {
 
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(productService.search(keyword, pageable));
-    }
+        Pageable pageable =
+                PageRequest.of(page, size);
 
-    @GetMapping("/page")
-    public ResponseEntity<Page<ProductResponse> findAll(Pageable pageable) {
-        return ResponseEntity.ok(productService.findAll(pageable));
-    }
-
-    @GetMapping
-    public ResponseEntity<ProductResponse> findAll() {
-        return ResponseEntity.ok(productService.findAll());
+        return ResponseEntity.ok(
+                productService.search(
+                        keyword,
+                        pageable
+                )
+        );
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductResponse> findById(@PathVariable Long id) {
-        return ResponseEntity.ok(productService.findById(id));
+    public ResponseEntity<ProductResponse> findById(
+            @PathVariable Long id
+    ) {
+
+        return ResponseEntity.ok(
+                productService.findById(id)
+        );
     }
 
     @PatchMapping("/{id}")
@@ -58,12 +86,19 @@ ProductController {
             @PathVariable Long id,
             @RequestBody UpdateProductRequest request
     ) {
-        return ResponseEntity.ok(productService.update(id, request));
+
+        return ResponseEntity.ok(
+                productService.update(id, request)
+        );
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id
+    ) {
+
         productService.delete(id);
+
         return ResponseEntity.noContent().build();
     }
 }

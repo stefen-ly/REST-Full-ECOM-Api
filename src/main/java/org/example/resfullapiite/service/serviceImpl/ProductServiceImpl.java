@@ -30,11 +30,12 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse create(ProductRequest request) {
 
         Category category = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() -> new NotfoundException("Category not found"));
+                .orElseThrow(() ->
+                        new NotfoundException("Category not found"));
 
         if (repository.existsByName(request.name())) {
             throw new ResourceAlreadyExistException(
-                    "Category name already exist: " + request.name()
+                    "Product name already exists: " + request.name()
             );
         }
 
@@ -46,60 +47,110 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<ProductResponse> findAll() {
-        return repository.findAll().stream().map(mapper::toResponse).toList();
+
+        return repository.findByIsDeletedFalse()
+                .stream()
+                .map(mapper::toResponse)
+                .toList();
     }
 
     @Override
     public Page<ProductResponse> findAll(Pageable pageable) {
+
         return repository.findByIsDeletedFalse(pageable)
                 .map(mapper::toResponse);
     }
 
     @Override
     public ProductResponse findById(Long id) {
-        return repository.findById(id)
-                .map(mapper::toResponse)
-                .orElseThrow(() -> new NotfoundException("Product not found"));
+
+        Product product = repository.findById(id)
+                .orElseThrow(() ->
+                        new NotfoundException("Product not found"));
+
+        if (Boolean.TRUE.equals(product.isDeleted())) {
+            throw new NotfoundException("Product not found");
+        }
+
+        return mapper.toResponse(product);
     }
 
     @Override
-    public ProductResponse update(Long id, UpdateProductRequest request) {
+    public ProductResponse update(
+            Long id,
+            UpdateProductRequest request
+    ) {
 
         Product product = repository.findById(id)
-                .orElseThrow(() -> new NotfoundException("Product not found"));
+                .orElseThrow(() ->
+                        new NotfoundException("Product not found"));
 
         if (request.name() != null
                 && repository.existsByName(request.name())
                 && !request.name().equalsIgnoreCase(product.getName())) {
 
-            throw new ResourceAlreadyExistException("Product name already exists: " + request.name());
+            throw new ResourceAlreadyExistException(
+                    "Product name already exists: "
+                            + request.name()
+            );
         }
 
-        if (request.name() != null) product.setName(request.name());
-        if (request.description() != null) product.setDescription(request.description());
-        if (request.price() != null) product.setPrice(request.price());
+        if (request.name() != null) {
+            product.setName(request.name());
+        }
+
+        if (request.description() != null) {
+            product.setDescription(request.description());
+        }
+
+        if (request.price() != null) {
+            product.setPrice(request.price());
+        }
+
         if (request.categoryId() != null) {
-            Category category = categoryRepository.findById(request.categoryId())
-                    .orElseThrow(() -> new NotfoundException("Category not found"));
+
+            Category category =
+                    categoryRepository.findById(request.categoryId())
+                            .orElseThrow(() ->
+                                    new NotfoundException(
+                                            "Category not found"
+                                    ));
+
             product.setCategory(category);
         }
 
-        return mapper.toResponse(repository.save(product));
+        return mapper.toResponse(
+                repository.save(product)
+        );
     }
 
     @Override
     public void delete(Long id) {
 
         Product product = repository.findById(id)
-                .orElseThrow(() -> new NotfoundException("Product not found with id: " + id));
+                .orElseThrow(() ->
+                        new NotfoundException(
+                                "Product not found with id: "
+                                        + id
+                        ));
+
         product.setDeleted(true);
 
         repository.save(product);
     }
 
     @Override
-    public Page<ProductResponse> search(String keyword, Pageable pageable) {
-        return repository.findByNameContainingIgnoreCaseOrDescriptionContainingIgnoreCase(keyword, keyword, pageable)
+    public Page<ProductResponse> search(
+            String keyword,
+            Pageable pageable
+    ) {
+
+        return repository
+                .findByNameContainingIgnoreCaseOrDescriptionContainingIgnoreCase(
+                        keyword,
+                        keyword,
+                        pageable
+                )
                 .map(mapper::toResponse);
     }
 }

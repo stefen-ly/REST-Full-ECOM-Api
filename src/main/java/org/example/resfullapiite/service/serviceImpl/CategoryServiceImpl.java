@@ -76,12 +76,12 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    public List<CategoryResponse> findAll() {
+    public Page<CategoryResponse> findAll(
+            Pageable pageable
+    ) {
 
-        return repository.findByIsDeletedFalse()
-                .stream()
-                .map(mapper::toResponse)
-                .toList();
+        return repository.findByIsDeletedFalse(pageable)
+                .map(mapper::toResponse);
     }
 
     @Override

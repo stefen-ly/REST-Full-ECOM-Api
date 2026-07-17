@@ -3,9 +3,12 @@ package org.example.resfullapiite.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import javax.swing.text.StyledEditorKit;
+import java.util.ArrayList;
 import java.util.List;
 
-@Entity(name = "categories")
+@Entity
+@Table(name = "categories")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -17,10 +20,17 @@ public class Category {
     private Long id;
 
     private String name;
-
     private String description;
+    private String icon;
 
-    private boolean isDeleted = false;
+    private Boolean isDeleted = false;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_category_id")
+    private Category parentCategory;
+
+    @OneToMany(mappedBy = "parentCategory")
+    private List<Category> subCategories = new ArrayList<>();
 
     @OneToMany(mappedBy = "category")
     private List<Product> products;

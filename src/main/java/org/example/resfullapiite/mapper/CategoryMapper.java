@@ -9,4 +9,5 @@ import org.mapstruct.Mapper;
 public interface CategoryMapper {
     CategoryResponse toResponse(Category category);
     Category toEntity(CategoryRequest request);
+
 }

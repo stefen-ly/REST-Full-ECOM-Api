@@ -13,6 +13,8 @@ public interface CategoryService {
     CategoryResponse create(CategoryRequest request);
     CategoryResponse update(Long id, CategoryUpdateRequest request);
     void delete(Long id);
-    Page<CategoryResponse> findAll(Pageable pageable);    CategoryResponse findById(Long id);
+    Page<CategoryResponse> findAll(Pageable pageable);
+    CategoryResponse findById(Long id);
     Page<CategoryResponse> search(String keyword, Pageable pageable);
+    List<CategoryResponse> findByParentCategoryId(String sortDirection);
 }

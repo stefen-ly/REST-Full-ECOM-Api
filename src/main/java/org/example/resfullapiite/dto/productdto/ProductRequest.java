@@ -1,20 +1,28 @@
 package org.example.resfullapiite.dto.productdto;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
-public record ProductRequest(
+import java.math.BigDecimal;
+import java.util.Set;
 
+public record ProductRequest(
         @NotBlank(message = "name is required")
         String name,
-
         @NotBlank(message = "description is required")
         String description,
-
         @NotNull(message = "price is required")
         @Positive(message = "price must be positive")
-        Float price,
+        @DecimalMin(message ="price must be greater than 0", value= "0.0", inclusive = false)
+        BigDecimal price,
+        Boolean isAvailable,
+        String thumbnail,
+        @Positive
+        @NotNull(message = "Qty is required ")
+        Integer qty,
+        Long categoryId,
+        Set<Long> tagIds
 
-        Long categoryId
 ) {}

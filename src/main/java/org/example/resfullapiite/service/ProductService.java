@@ -11,16 +11,10 @@ import java.util.List;
 public interface ProductService {
 
     ProductResponse create(ProductRequest request);
-
     List<ProductResponse> findAll();
-
     Page<ProductResponse> findAll(Pageable pageable);
-
     ProductResponse findById(Long id);
-
     ProductResponse update(Long id, UpdateProductRequest request);
-
     void delete(Long id);
-
     Page<ProductResponse> search(String keyword, Pageable pageable);
 }

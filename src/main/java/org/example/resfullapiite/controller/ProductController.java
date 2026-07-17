@@ -9,6 +9,7 @@ import org.example.resfullapiite.service.ProductService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,38 +24,54 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
-    public ResponseEntity<ProductResponse> create(
+    public ProductResponse create(
             @Valid @RequestBody ProductRequest request
     ) {
 
-        return new ResponseEntity<>(
-                productService.create(request),
-                HttpStatus.CREATED
-        );
+        return productService.create(request);
+
     }
 
     @GetMapping
-    public ResponseEntity<List<ProductResponse>> findAll() {
-        return ResponseEntity.ok(
-                productService.findAll()
-        );
+    public Page<ProductResponse> findAll(
+
+            @RequestParam(defaultValue = "0")
+            int page,
+
+            @RequestParam(defaultValue = "10")
+            int size,
+
+            @RequestParam(defaultValue = "id")
+            String sortBy,
+
+            @RequestParam(defaultValue = "asc")
+            String direction
+    ) {
+
+        Sort sort =
+                direction.equalsIgnoreCase("desc")
+                        ? Sort.by(sortBy).descending()
+                        : Sort.by(sortBy).ascending();
+
+        Pageable pageable =
+                PageRequest.of(page, size, sort);
+
+        return productService.findAll(pageable);
     }
 
     @GetMapping("/page")
-    public ResponseEntity<Page<ProductResponse>> findAllPage(
+    public Page<ProductResponse> findAllPage(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
 
         Pageable pageable = PageRequest.of(page, size);
 
-        return ResponseEntity.ok(
-                productService.findAll(pageable)
-        );
+        return productService.findAll(pageable);
     }
 
     @GetMapping("/search")
-    public ResponseEntity<Page<ProductResponse>> search(
+    public Page<ProductResponse> search(
             @RequestParam(defaultValue = "") String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
@@ -63,42 +80,28 @@ public class ProductController {
         Pageable pageable =
                 PageRequest.of(page, size);
 
-        return ResponseEntity.ok(
-                productService.search(
-                        keyword,
-                        pageable
-                )
-        );
+        return productService.search(keyword, pageable);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductResponse> findById(
+    public ProductResponse findById(
             @PathVariable Long id
     ) {
 
-        return ResponseEntity.ok(
-                productService.findById(id)
-        );
+        return productService.findById(id);
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<ProductResponse> update(
+    public ProductResponse update(
             @PathVariable Long id,
             @RequestBody UpdateProductRequest request
     ) {
 
-        return ResponseEntity.ok(
-                productService.update(id, request)
-        );
+        return productService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
-            @PathVariable Long id
-    ) {
-
+    public void delete(@PathVariable Long id) {
         productService.delete(id);
-
-        return ResponseEntity.noContent().build();
     }
 }

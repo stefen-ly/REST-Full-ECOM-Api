@@ -10,5 +10,7 @@ public record CategoryRequest(
         String name,
 
         @Size(max = 255)
-        String description
+        String description,
+        String icon,
+        Long parentCategoryId
 ) {}

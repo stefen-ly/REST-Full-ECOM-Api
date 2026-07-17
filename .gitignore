@@ -35,3 +35,17 @@ out/
 
 ### VS Code ###
 .vscode/
+
+
+
+.env
+
+.DS_Store
+.idea/
+
+target/
+.gradle/
+
+*.log
+
+keycloak/themes/*/node_modules/

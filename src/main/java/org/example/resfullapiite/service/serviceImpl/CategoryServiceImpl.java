@@ -12,6 +12,7 @@ import org.example.resfullapiite.repository.CategoryRepository;
 import org.example.resfullapiite.service.CategoryService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -26,13 +27,18 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public CategoryResponse create(CategoryRequest request) {
 
+        Category category = mapper.toEntity(request);
+
+        if(request.parentCategoryId() != null){
+            var parentCategory = repository.findById(request.parentCategoryId())
+                    .orElseThrow(()-> new NotfoundException("Parent category not found with id " + request.parentCategoryId()));
+            category.setParentCategory(parentCategory);
+        }
         if (repository.existsByName(request.name())) {
             throw new ResourceAlreadyExistException(
                     "Category name already exists: " + request.name()
             );
         }
-
-        Category category = mapper.toEntity(request);
 
         return mapper.toResponse(repository.save(category));
     }
@@ -69,9 +75,6 @@ public class CategoryServiceImpl implements CategoryService {
         Category category = repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() ->
                         new NotfoundException("Category not found with id: " + id));
-
-        category.setDeleted(true);
-
         repository.save(category);
     }
 
@@ -103,5 +106,21 @@ public class CategoryServiceImpl implements CategoryService {
                         pageable
                 )
                 .map(mapper::toResponse);
+    }
+
+    @Override
+    public List<CategoryResponse> findByParentCategoryId(String sortDirection) {
+        Sort sort = Sort.by(Sort.Direction.ASC, "name");
+
+        if ("desc".equalsIgnoreCase(sortDirection)) {
+            sort = sort.descending();
+        } else {
+            sort = sort.ascending();
+        }
+
+        return repository.findByParentCategoryIsNull(sort)
+                .stream()
+                .map(mapper::toResponse)
+                .toList();
     }
 }

@@ -1,19 +1,73 @@
+name: ite-keycloak-system
+
 services:
-  db:
-    image: postgres:16-alpine
-    container_name: postgres_db
-    restart: always
+  postgres-ite-1:
+    image: postgres:18.4
+    container_name: postgres-ite-1
+    restart: unless-stopped
 
     environment:
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-keycloak_db}
 
     ports:
-      - "${DB_PORT}:${DEFAULT_DB_PORT}"
+      - "127.0.0.1:${POSTGRES_PORT:-8292}:5432"
 
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - postgres-ite1-vol:/var/lib/postgresql
+      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+
+    networks:
+      - ite-net
+
+  keycloak-ite1:
+    image: quay.io/keycloak/keycloak:26.6.4
+    container_name: keycloak-ite1
+    restart: unless-stopped
+
+    command:
+      - start
+
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-ite-1:5432/${POSTGRES_DB}
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+
+      KC_HOSTNAME: ${KC_HOSTNAME}
+      KC_HOSTNAME_STRICT: "false"
+
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      KC_LOG_LEVEL: INFO
+
+      JAVA_OPTS_APPEND: "-Xms512m -Xmx2048m"
+
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT}:8080"
+
+    volumes:
+      - ./keycloak/themes:/opt/keycloak/themes:ro
+
+    depends_on:
+      postgres-ite-1:
+        condition: service_healthy
+
+    networks:
+      - ite-net
+
+networks:
+  ite-net:
+    name: ite-net
+    driver: bridge
 
 volumes:
-  pgdata:
+  postgres-ite1-vol:
+    name: postgres-ite1-vol

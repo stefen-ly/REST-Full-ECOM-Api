@@ -6,17 +6,21 @@ import org.example.resfullapiite.dto.productdto.ProductResponse;
 import org.example.resfullapiite.dto.productdto.UpdateProductRequest;
 import org.example.resfullapiite.entity.Category;
 import org.example.resfullapiite.entity.Product;
+import org.example.resfullapiite.entity.Tag;
 import org.example.resfullapiite.exception.NotfoundException;
 import org.example.resfullapiite.exception.ResourceAlreadyExistException;
 import org.example.resfullapiite.mapper.ProductMapper;
 import org.example.resfullapiite.repository.CategoryRepository;
 import org.example.resfullapiite.repository.ProductRepository;
+import org.example.resfullapiite.repository.TagRepository;
 import org.example.resfullapiite.service.ProductService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,24 +29,53 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository repository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper mapper;
+    private final TagRepository tagRepository;
 
     @Override
     public ProductResponse create(ProductRequest request) {
 
-        Category category = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() ->
-                        new NotfoundException("Category not found"));
+        Category category = categoryRepository.findByIdAndIsDeletedFalse(
+                        request.categoryId()
+                ).orElseThrow(() ->
+                        new NotfoundException(
+                                "Category not found with id: "
+                                        + request.categoryId()
+                        ));
 
-        if (repository.existsByName(request.name())) {
+        if (repository.existsByNameAndIsDeletedFalse(request.name())) {
             throw new ResourceAlreadyExistException(
-                    "Product name already exists: " + request.name()
+                    "Product name already exists: "
+                            + request.name()
             );
         }
 
         Product product = mapper.toEntity(request);
+
         product.setCategory(category);
 
-        return mapper.toResponse(repository.save(product));
+        if (request.tagIds() != null &&
+                !request.tagIds().isEmpty()) {
+
+            Set<Tag> tags =
+                    request.tagIds()
+                            .stream()
+                            .map(id ->
+                                    tagRepository.findById(id)
+                                            .orElseThrow(() ->
+                                                    new NotfoundException(
+                                                            "Tag not found with id: "
+                                                                    + id
+                                                    )))
+                            .collect(Collectors.toSet());
+
+            product.setTags(tags);
+        }
+
+        product.setIsAvailable(true);
+
+        product = repository.save(product);
+
+        return mapper.toResponse(product);
     }
 
     @Override
@@ -64,13 +97,13 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public ProductResponse findById(Long id) {
 
-        Product product = repository.findById(id)
-                .orElseThrow(() ->
-                        new NotfoundException("Product not found"));
-
-        if (Boolean.TRUE.equals(product.isDeleted())) {
-            throw new NotfoundException("Product not found");
-        }
+        Product product =
+                repository.findByIdAndIsDeletedFalse(id)
+                        .orElseThrow(() ->
+                                new NotfoundException(
+                                        "Product not found with id: "
+                                                + id
+                                ));
 
         return mapper.toResponse(product);
     }
@@ -86,12 +119,13 @@ public class ProductServiceImpl implements ProductService {
                         new NotfoundException("Product not found"));
 
         if (request.name() != null
-                && repository.existsByName(request.name())
-                && !request.name().equalsIgnoreCase(product.getName())) {
+                && repository.existsByNameAndIdNot(
+                request.name(),
+                id
+        )) {
 
             throw new ResourceAlreadyExistException(
-                    "Product name already exists: "
-                            + request.name()
+                    "Product name already exists: " + request.name()
             );
         }
 
@@ -108,7 +142,6 @@ public class ProductServiceImpl implements ProductService {
         }
 
         if (request.categoryId() != null) {
-
             Category category =
                     categoryRepository.findById(request.categoryId())
                             .orElseThrow(() ->
@@ -134,7 +167,7 @@ public class ProductServiceImpl implements ProductService {
                                         + id
                         ));
 
-        product.setDeleted(true);
+        //product.setDeleted(true);
 
         repository.save(product);
     }
@@ -146,7 +179,7 @@ public class ProductServiceImpl implements ProductService {
     ) {
 
         return repository
-                .findByNameContainingIgnoreCaseOrDescriptionContainingIgnoreCase(
+                .findByIsDeletedFalseAndNameContainingIgnoreCaseOrIsDeletedFalseAndDescriptionContainingIgnoreCase(
                         keyword,
                         keyword,
                         pageable
